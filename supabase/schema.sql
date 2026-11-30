@@ -26,6 +26,7 @@ create table if not exists public.jobs (
   match_reasons text,
   apply_later boolean not null default false,
   easy_apply boolean not null default false,
+  archived boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -61,3 +62,8 @@ create trigger jobs_touch
 -- Migration (added 2026-11-01, Easy Apply flag). Run once in the SQL editor:
 --   alter table public.jobs
 --     add column if not exists easy_apply boolean not null default false;
+--
+-- Migration (added 2026-11-30, Archive flag for applied jobs). Run once in
+-- the SQL editor:
+--   alter table public.jobs
+--     add column if not exists archived boolean not null default false;

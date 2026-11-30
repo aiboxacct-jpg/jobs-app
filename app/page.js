@@ -549,7 +549,20 @@ export default function JobsPage() {
   );
 
   const applyLaterCount = useMemo(
-    () => jobs.filter((j) => j.applyLater).length,
+    () => jobs.filter((j) => j.applyLater && !j.archived).length,
+    [jobs]
+  );
+
+  const archivedCount = useMemo(
+    () => jobs.filter((j) => j.archived).length,
+    [jobs]
+  );
+
+  const activeCount = useMemo(
+    () =>
+      jobs.filter(
+        (j) => !j.archived && j.status !== "Skipped" && j.status !== "Expired"
+      ).length,
     [jobs]
   );
 
@@ -563,7 +576,12 @@ export default function JobsPage() {
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
     let list = jobs.filter((j) => {
-      if (statusFilter === "ApplyLater") {
+      if (statusFilter === "Archived") {
+        // Archive view: only archived jobs (they leave every other view).
+        if (!j.archived) return false;
+      } else if (j.archived) {
+        return false;
+      } else if (statusFilter === "ApplyLater") {
         // Highlight view: every flagged job, whatever its status.
         if (!j.applyLater) return false;
       } else if (statusFilter === "Active") {
@@ -656,6 +674,14 @@ export default function JobsPage() {
       })
     );
 
+  const toggleArchived = (job) =>
+    mutate(job, "archive", () =>
+      callAction(tokenRef.current, "updateJob", {
+        id: job.id,
+        archived: !job.archived,
+      })
+    );
+
   async function expungeExpired() {
     setBusy("expunge");
     setError("");
@@ -692,6 +718,7 @@ export default function JobsPage() {
           <div className="total">
             <strong>{counts.total || 0}</strong> jobs ·{" "}
             {STATUSES.map((s) => `${counts[s] || 0} ${s}`).join(" · ")}
+            {(counts.Archived || 0) > 0 ? ` · ${counts.Archived} Archived` : ""}
           </div>
         </div>
         <div className="head-btns">
@@ -744,7 +771,7 @@ export default function JobsPage() {
       )}
 
       <div className="filters">
-        {["Active", "All", "ApplyLater", ...STATUSES].map((s) => (
+        {["Active", "All", "ApplyLater", ...STATUSES, "Archived"].map((s) => (
           <button
             key={s}
             className={`chip${statusFilter === s ? " active" : ""}`}
@@ -755,10 +782,12 @@ export default function JobsPage() {
               {s === "All"
                 ? counts.total || 0
                 : s === "Active"
-                  ? (counts.New || 0) + (counts.Saved || 0) + (counts.Applied || 0)
+                  ? activeCount
                   : s === "ApplyLater"
                     ? applyLaterCount
-                    : counts[s] || 0}
+                    : s === "Archived"
+                      ? archivedCount
+                      : counts[s] || 0}
             </span>
           </button>
         ))}
@@ -879,6 +908,7 @@ export default function JobsPage() {
               </h2>
               {job.applyLater && <span className="later-pill">Apply later</span>}
               <span className={`pill ${job.status}`}>{job.status}</span>
+              {job.archived && <span className="later-pill">Archived</span>}
             </div>
             <div className="meta">
               <span className="company">{job.company}</span>
@@ -962,6 +992,24 @@ export default function JobsPage() {
                   onClick={() => setStatus(job, "Expired")}
                 >
                   Expire
+                </button>
+              )}
+              {job.status === "Applied" && !job.archived && (
+                <button
+                  className="btn"
+                  disabled={busy !== null}
+                  onClick={() => toggleArchived(job)}
+                >
+                  Archive
+                </button>
+              )}
+              {job.archived && (
+                <button
+                  className="btn"
+                  disabled={busy !== null}
+                  onClick={() => toggleArchived(job)}
+                >
+                  Unarchive
                 </button>
               )}
               <button

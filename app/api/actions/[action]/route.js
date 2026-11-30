@@ -30,10 +30,11 @@ const FIELD_MAP = {
   matchReasons: "match_reasons",
   applyLater: "apply_later",
   easyApply: "easy_apply",
+  archived: "archived",
 };
 
 const DATE_FIELDS = new Set(["postedDate", "foundDate", "appliedDate"]);
-const BOOL_FIELDS = new Set(["applyRequested", "applyAcknowledged", "applyLater", "easyApply"]);
+const BOOL_FIELDS = new Set(["applyRequested", "applyAcknowledged", "applyLater", "easyApply", "archived"]);
 
 function cleanValue(field, value) {
   if (value === undefined) return undefined;
@@ -68,6 +69,7 @@ function toCamel(row) {
   out.applyAcknowledged = !!row.apply_acknowledged;
   out.applyLater = !!row.apply_later;
   out.easyApply = !!row.easy_apply;
+  out.archived = !!row.archived;
   return out;
 }
 
@@ -108,9 +110,10 @@ async function listJobs(db) {
     .select("*")
     .order("id", { ascending: false });
   if (error) throw error;
-  const counts = { total: data.length };
+  const counts = { total: data.length, Archived: 0 };
   for (const row of data) {
     counts[row.status || "New"] = (counts[row.status || "New"] || 0) + 1;
+    if (row.archived) counts.Archived++;
   }
   return { counts, jobs: data.map(toCamel) };
 }
@@ -132,12 +135,13 @@ async function addJobs(db, body) {
       const cols = toColumns(job);
       if (!cols.status) cols.status = "New";
       let { error } = await db.from("jobs").insert(cols);
-      if (error && /apply_later|easy_apply/.test(String(error.message || ""))) {
+      if (error && /apply_later|easy_apply|archived/.test(String(error.message || ""))) {
         // Flag columns land via one-line SQL migrations; until they have
         // run, insert without them so a pending migration can never break
         // the feeds.
         delete cols.apply_later;
         delete cols.easy_apply;
+        delete cols.archived;
         ({ error } = await db.from("jobs").insert(cols));
       }
       if (error) throw error;
