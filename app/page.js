@@ -949,13 +949,21 @@ export default function JobsPage() {
               >
                 {job.applyLater ? "✓ Apply later" : "Apply later"}
               </button>
-              {job.status !== "Saved" && (
+              {job.status !== "Saved" ? (
                 <button
                   className="btn"
                   disabled={busy !== null}
                   onClick={() => setStatus(job, "Saved")}
                 >
                   Save
+                </button>
+              ) : (
+                <button
+                  className="btn"
+                  disabled={busy !== null}
+                  onClick={() => setStatus(job, "New")}
+                >
+                  Unsave
                 </button>
               )}
               {job.status !== "Applied" && (
@@ -976,7 +984,7 @@ export default function JobsPage() {
                   Skip
                 </button>
               )}
-              {job.status !== "New" && (
+              {job.status !== "New" && job.status !== "Saved" && (
                 <button
                   className="btn"
                   disabled={busy !== null}
