@@ -702,6 +702,26 @@ export default function JobsPage() {
     window.location.replace("/login");
   }
 
+  // Dark mode: follows the device by default; the header toggle pins an
+  // explicit choice (stored as "jobs-theme", applied pre-paint in layout).
+  const [dark, setDark] = useState(false);
+  useEffect(() => {
+    const explicit = document.documentElement.dataset.theme;
+    setDark(
+      explicit
+        ? explicit === "dark"
+        : window.matchMedia("(prefers-color-scheme: dark)").matches
+    );
+  }, []);
+  function toggleTheme() {
+    const next = dark ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    try {
+      localStorage.setItem("jobs-theme", next);
+    } catch (e) {}
+    setDark(!dark);
+  }
+
   if (!ready) {
     return (
       <main className="wrap">
@@ -722,6 +742,9 @@ export default function JobsPage() {
           </div>
         </div>
         <div className="head-btns">
+          <button className="signout" onClick={toggleTheme}>
+            {dark ? "☀️ Light" : "🌙 Dark"}
+          </button>
           <button
             className="signout"
             onClick={() => setShowProfile(!showProfile)}

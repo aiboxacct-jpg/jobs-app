@@ -17,8 +17,12 @@
   --radius: 10px;
   --font-display: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
 }
+/* Dark palette: applies when the device prefers dark (unless Matt picked
+   Light with the header toggle) or when the toggle sets data-theme="dark".
+   The toggle choice is stored in localStorage ("jobs-theme") and applied
+   before first paint by the inline script in app/layout.js. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #141a21;
     --surface: #1d262f;
     --surface-alt: #26313c;
@@ -32,8 +36,27 @@
     --sage-soft: #24382a;
     --amber: #d5ab4e;
     --amber-soft: #3a3120;
+    color-scheme: dark;
   }
 }
+:root[data-theme="dark"] {
+  --bg: #141a21;
+  --surface: #1d262f;
+  --surface-alt: #26313c;
+  --ink: #ece7db;
+  --muted: #9aa5ae;
+  --line: #37434e;
+  --accent: #e07f45;
+  --accent-dark: #e07f45;
+  --accent-soft: #3d2c20;
+  --sage: #7fb98d;
+  --sage-soft: #24382a;
+  --amber: #d5ab4e;
+  --amber-soft: #3a3120;
+  color-scheme: dark;
+}
+:root { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
