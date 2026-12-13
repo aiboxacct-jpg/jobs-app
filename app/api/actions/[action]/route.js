@@ -342,6 +342,15 @@ async function removeDocument(db, body) {
   return { job: toCamel(data) };
 }
 
+async function deleteJob(db, body) {
+  // Permanent delete of ONE job (by id or url). Matt's rule 2026-12-12:
+  // a closed listing he says to leave gets deleted, not just Expired.
+  const row = await resolveJob(db, body);
+  const { error } = await db.from("jobs").delete().eq("id", row.id);
+  if (error) throw error;
+  return { deleted: row.id };
+}
+
 async function deleteExpired(db) {
   // Permanent delete of every Expired job (Matt's "expunge"). The UI
   // guards this with a two-click confirm; the action itself is final.
@@ -359,6 +368,7 @@ const ACTIONS = {
   addJobs,
   updateJob,
   setStatus,
+  deleteJob,
   deleteExpired,
   requestApply,
   listApplyRequests,
