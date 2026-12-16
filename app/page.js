@@ -514,6 +514,8 @@ export default function JobsPage() {
   const [pkgOpen, setPkgOpen] = useState(null); // job id with package panel open
   const [confirmExpunge, setConfirmExpunge] = useState(false);
   const [busy, setBusy] = useState(null); // `${jobId}:${op}`
+  const [linkedId, setLinkedId] = useState(null); // job id from a ?job= deep link
+  const deepLinkDone = useRef(false);
 
   const refresh = useCallback(async () => {
     const data = await callAction(tokenRef.current, "listJobs");
@@ -542,6 +544,46 @@ export default function JobsPage() {
       });
     })();
   }, [refresh]);
+
+  // Deep link: ?job=<id> (the morning scan list in the job-search chat links
+  // each job this way) — clear any filter that could hide the job, expand
+  // its card, and scroll it into view once the list has loaded.
+  useEffect(() => {
+    if (deepLinkDone.current || !jobs.length) return;
+    const raw = new URLSearchParams(window.location.search).get("job");
+    if (!raw) {
+      deepLinkDone.current = true;
+      return;
+    }
+    const id = parseInt(raw, 10);
+    const job = jobs.find((j) => j.id === id);
+    if (!job) return; // list may still be loading; retry when it changes
+    deepLinkDone.current = true;
+    setLinkedId(id);
+    setStatusFilter(
+      job.archived
+        ? "Archived"
+        : job.status === "Skipped" || job.status === "Expired"
+          ? job.status
+          : "Active"
+    );
+    setSourceFilter("All");
+    setModeFilter("All");
+    setPayFilter("All");
+    setEasyFilter(false);
+    setLocalFilter(false);
+    setSearch("");
+    setExpanded(id);
+  }, [jobs]);
+
+  useEffect(() => {
+    if (linkedId == null || expanded !== linkedId) return;
+    const t = setTimeout(() => {
+      const el = document.getElementById(`job-${linkedId}`);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 300);
+    return () => clearTimeout(t);
+  }, [linkedId, expanded]);
 
   const sources = useMemo(
     () => [...new Set(jobs.map((j) => j.source).filter(Boolean))].sort(),
@@ -920,7 +962,8 @@ export default function JobsPage() {
         const acked = !!job.applyAcknowledged;
         return (
           <article
-            className={`job-card${job.applyLater ? " apply-later" : ""}`}
+            id={`job-${job.id}`}
+            className={`job-card${job.applyLater ? " apply-later" : ""}${linkedId === job.id ? " linked" : ""}`}
             key={job.id}
           >
             <div className="top">
