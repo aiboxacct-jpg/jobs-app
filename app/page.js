@@ -488,6 +488,7 @@ const SEARCH_PROFILE = {
     "Onsite only in LA / Orange County — except Big Bear (Local), which gets priority.",
     "Fresh only: posted within 48 hours (daily feed) or 7 days (Friday feed).",
     "Every link is opened and verified live before a job reaches the app; employer-direct links are preferred.",
+    "Recruiter postings are labeled with the real employer when the posting names one — never the agency alone — and reposts of the same role are deduped against what's already in the app.",
     "App-only mode: no email or chat job reports — the feeds load this app silently. The employer-reply watch still pings on real replies.",
     "Match scores learn from your Save / Apply / Skip taps, rescored nightly.",
   ],
